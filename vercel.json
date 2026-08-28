@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api"
+  "services": {
+    "bazaar-ai-backend": {
+      "entrypoint": "api/index.ts",
+      "root": "."
     }
-  ]
+  }
 }
