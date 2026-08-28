@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Compiled outputs
+dist/
+
+# Environment variables
+.env
+.env.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# SQLite local database (if used)
+*.db
+*.db-journal
