@@ -15,3 +15,5 @@ npm-debug.log*
 # SQLite local database (if used)
 *.db
 *.db-journal
+
+.vercel
