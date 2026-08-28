@@ -15,6 +15,7 @@ export interface SearchParams {
   maxDeliveryDays?: number;
   merchantId?: string;
   source?: string;
+  useSampleData?: boolean;
   sortBy?: "price_low_to_high" | "price_high_to_low" | "rating" | "fastest_delivery";
   providerStatuses?: Record<string, string>;
 }
@@ -826,21 +827,27 @@ export class CommerceService {
 
     const results: NormalizedOffer[] = [];
     
-    // 1. Query Synthetic
-    try {
-      const syntheticOffers = await this.getProvider("synthetic").search(params);
-      results.push(...syntheticOffers);
-    } catch (err) {
-      console.error("Synthetic provider search failed:", err);
-      throw err;
+    // 1. Query Synthetic / Sample catalog (if not explicitly disabled)
+    if (params.useSampleData !== false && params.source !== "EBAY") {
+      try {
+        const syntheticOffers = await this.getProvider("synthetic").search(params);
+        results.push(...syntheticOffers);
+      } catch (err) {
+        console.error("Synthetic provider search failed:", err);
+        throw err;
+      }
+    } else if (params.providerStatuses) {
+      params.providerStatuses.synthetic = "DISABLED";
     }
 
-    // 2. Query eBay
-    try {
-      const ebayOffers = await this.getProvider("ebay").search(params);
-      results.push(...ebayOffers);
-    } catch (err) {
-      console.error("eBay provider search failed:", err);
+    // 2. Query eBay / live providers
+    if (params.source !== "SYNTHETIC") {
+      try {
+        const ebayOffers = await this.getProvider("ebay").search(params);
+        results.push(...ebayOffers);
+      } catch (err) {
+        console.error("eBay provider search failed:", err);
+      }
     }
 
     return results;

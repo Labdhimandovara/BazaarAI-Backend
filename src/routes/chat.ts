@@ -20,6 +20,7 @@ const chatRequestSchema = z.object({
   ).default([]),
   sessionId: z.string().optional(),
   correlationId: z.string().optional(),
+  useSampleData: z.boolean().optional(),
 });
 
 chatRouter.post("/", async (req: Request, res: Response) => {
@@ -33,7 +34,7 @@ chatRouter.post("/", async (req: Request, res: Response) => {
       });
     }
 
-    const { message, history } = validation.data;
+    const { message, history, useSampleData } = validation.data;
     const correlationId = validation.data.correlationId || validation.data.sessionId || `bazaar_${Math.random().toString(36).substring(2, 10)}`;
 
     // 1. Parse intent
@@ -87,6 +88,7 @@ chatRouter.post("/", async (req: Request, res: Response) => {
       maxPricePaise: intent.maxBudgetPaise || undefined,
       maxDeliveryDays: intent.maxDeliveryDays || undefined,
       source: intent.sourcePreference ? intent.sourcePreference.toUpperCase() : undefined,
+      useSampleData: useSampleData !== undefined ? useSampleData : true,
       providerStatuses,
     };
 
