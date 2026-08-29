@@ -278,7 +278,115 @@ paymentRouter.post("/prepare", async (req: Request, res: Response) => {
   }
 });
 
-// 2. POST /api/payment/checkout
+// 2. POST /api/payment/approve
+paymentRouter.post("/approve", async (req: Request, res: Response) => {
+  try {
+    const { approvalId, correlationId = `bazaar_${Math.random().toString(36).substring(2, 10)}` } = req.body;
+    if (!approvalId) {
+      return res.status(400).json({ error: "INVALID_PARAMETERS", message: "Approval ID is required." });
+    }
+
+    const approval = await db.purchaseApproval.findUnique({
+      where: { id: approvalId },
+      include: { items: true },
+    });
+
+    if (!approval) {
+      return res.status(404).json({ error: "APPROVAL_NOT_FOUND", message: "The specified purchase approval could not be found." });
+    }
+
+    const now = new Date();
+    if (approval.expiresAt < now) {
+      await db.purchaseApproval.update({ where: { id: approval.id }, data: { status: "EXPIRED" } });
+      return res.status(403).json({ error: "APPROVAL_EXPIRED", status: "EXPIRED", message: "The purchase approval window has expired." });
+    }
+
+    const items = approval.items.length > 0 ? approval.items : [{ offerId: approval.sessionId, quantity: approval.quantity }];
+    let currentTotalPaise = 0;
+
+    for (const item of items) {
+      const offer = await db.productOffer.findUnique({ where: { id: item.offerId } });
+      if (!offer) {
+        return res.status(404).json({ error: "OFFER_NOT_FOUND", message: "One of the original product offers is no longer available." });
+      }
+      currentTotalPaise += offer.pricePaise * item.quantity + offer.shippingCostPaise;
+    }
+
+    // Price spike check
+    if (currentTotalPaise > approval.approvedAmountPaise) {
+      await db.purchaseApproval.update({
+        where: { id: approval.id },
+        data: {
+          status: "INVALIDATED",
+          invalidatedAt: now,
+          invalidationReason: "Price spike detected during approval confirmation.",
+        },
+      });
+
+      await recordAuditEvent({
+        correlationId,
+        eventType: "PURCHASE_APPROVAL_BLOCKED",
+        outcome: "BLOCKED",
+        approvalId: approval.id,
+        productId: approval.productId,
+        merchantId: approval.merchantId,
+        amount: currentTotalPaise,
+        currency: approval.currency,
+        metadata: {
+          approvedAmountPaise: approval.approvedAmountPaise,
+          currentAmountPaise: currentTotalPaise,
+          reason: "Price spike detected.",
+        },
+      });
+
+      return res.json({
+        allowed: false,
+        status: "INVALIDATED",
+        reason: "Current price no longer satisfies the approved purchase policy.",
+        approvedAmountPaise: approval.approvedAmountPaise,
+        currentAmountPaise: currentTotalPaise,
+      });
+    }
+
+    const updatedApproval = await db.purchaseApproval.update({
+      where: { id: approval.id },
+      data: {
+        status: "APPROVED",
+        approvedAt: now,
+      },
+    });
+
+    await recordAuditEvent({
+      correlationId,
+      eventType: "PURCHASE_APPROVED",
+      outcome: "SUCCESS",
+      approvalId: approval.id,
+      productId: approval.productId,
+      merchantId: approval.merchantId,
+      amount: currentTotalPaise,
+      currency: approval.currency,
+      metadata: {
+        approvedAmountPaise: approval.approvedAmountPaise,
+      },
+    });
+
+    return res.json({
+      allowed: true,
+      status: "APPROVED",
+      approval: updatedApproval,
+      approvedAmountPaise: approval.approvedAmountPaise,
+      currentAmountPaise: currentTotalPaise,
+    });
+  } catch (error: any) {
+    console.error("Payment Approve Error:", error);
+    return res.status(500).json({
+      error: "INTERNAL_ERROR",
+      message: error.message || "An error occurred while confirming purchase approval.",
+    });
+  }
+});
+
+// 3. POST /api/payment/checkout
 paymentRouter.post("/checkout", async (req: Request, res: Response) => {
   try {
     const { approvalId, correlationId = `bazaar_${Math.random().toString(36).substring(2, 10)}` } = req.body;
