@@ -10,6 +10,7 @@ import { merchantRouter } from "./routes/merchant";
 import { productsRouter } from "./routes/products";
 import { auditRouter } from "./routes/audit";
 import { logsRouter } from "./routes/logs";
+import { bridgeRouter } from "./routes/bridge";
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -30,13 +31,17 @@ app.get("/health", (_req: Request, res: Response) => {
   res.json({ status: "OK", timestamp: new Date().toISOString(), service: "Bazaar AI Server" });
 });
 
-// Mount Routes
+// ChatGPT Direct Actions & OpenAPI Endpoint
+app.use("/bazaar", bridgeRouter);
+
+// Mount API Routes
 app.use("/api/chat", chatRouter);
 app.use("/api/payment", paymentRouter);
 app.use("/api/merchant", merchantRouter);
 app.use("/api/products", productsRouter);
 app.use("/api/audit", auditRouter);
 app.use("/api/logs", logsRouter);
+app.use("/api/bridge", bridgeRouter);
 
 // Global Error Handler
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
