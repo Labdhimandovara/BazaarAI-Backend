@@ -286,7 +286,7 @@ bridgeRouter.get("/openapi.json", (req: Request, res: Response) => {
   const serverUrl = `${protocol}://${host}/bazaar`;
 
   const spec = {
-    openapi: "3.0.0",
+    openapi: "3.1.0",
     info: {
       title: "Bazaar AI Shopping Assistant",
       version: "1.0.0",
