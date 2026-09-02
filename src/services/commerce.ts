@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { db } from "../lib/db";
 import { getUsdToInrRate } from "./currency";
+import { storeBridge, CONNECTED_STORES } from "./bridge";
 
 // ==================================================
 // TYPES & INTERFACES
@@ -776,18 +777,125 @@ export class EbayProvider implements ICommerceProvider {
   }
 }
 
-export class FutureMerchantProvider implements ICommerceProvider {
+export class StoreBridgeProvider implements ICommerceProvider {
+  private specificStore?: string;
+
+  constructor(storeSlug?: string) {
+    this.specificStore = storeSlug;
+  }
+
   async search(params: SearchParams): Promise<NormalizedOffer[]> {
-    return [];
+    try {
+      let bridgeProducts: any[] = [];
+      if (this.specificStore) {
+        bridgeProducts = await storeBridge.searchProducts(this.specificStore, params.query, params.category);
+      } else {
+        bridgeProducts = await storeBridge.searchAllStores(params.query, params.category);
+      }
+
+      const offers: NormalizedOffer[] = bridgeProducts.map((p: any) => ({
+        canonicalProductId: `${p.store}-${p.id}`,
+        productName: p.name,
+        brand: p.storeName || "Store",
+        category: p.category || "General",
+        description: p.description || null,
+        attributes: { stock: p.stock },
+        merchantId: p.store,
+        merchantName: p.storeName,
+        isMerchantActive: true,
+        isRazorpayEnabled: true,
+        source: p.store,
+        offerId: `offer-${p.store}-${p.id}`,
+        sourceProductId: p.id,
+        pricePaise: Math.round(p.price * 100),
+        currency: "INR",
+        discount: 0,
+        sellerRating: 4.8,
+        availability: p.stock > 0,
+        shippingCostPaise: 0,
+        deliveryEstimate: "2-3 days",
+        productUrl: p.storeUrl ? `${p.storeUrl}/products/${p.id}` : p.sourceUrl,
+        imageUrl: p.imageUrl || null,
+        priceFetchedAt: new Date(),
+      }));
+
+      if (params.providerStatuses) {
+        params.providerStatuses[this.specificStore || "stores"] = offers.length > 0 ? "CONNECTED_RESULTS" : "CONNECTED_ZERO";
+      }
+
+      return offers;
+    } catch (err: any) {
+      console.error("[StoreBridgeProvider] error:", err.message);
+      if (params.providerStatuses) {
+        params.providerStatuses[this.specificStore || "stores"] = "FAILED";
+      }
+      return [];
+    }
   }
+
   async getProduct(productId: string): Promise<ProductDetails | null> {
-    return null;
+    const parts = productId.split("-");
+    const store = parts[0];
+    const id = parts.slice(1).join("-");
+    if (!store || !id) return null;
+    const p = await storeBridge.getProduct(store, id);
+    if (!p) return null;
+    return {
+      id: productId,
+      canonicalName: p.name,
+      brand: p.storeName,
+      model: null,
+      category: p.category,
+      description: p.description,
+      attributes: { stock: p.stock },
+      offers: [
+        {
+          canonicalProductId: productId,
+          productName: p.name,
+          brand: p.storeName,
+          category: p.category,
+          description: p.description,
+          attributes: { stock: p.stock },
+          merchantId: p.store,
+          merchantName: p.storeName,
+          isMerchantActive: true,
+          isRazorpayEnabled: true,
+          source: p.store,
+          offerId: `offer-${p.store}-${p.id}`,
+          sourceProductId: p.id,
+          pricePaise: Math.round(p.price * 100),
+          currency: "INR",
+          discount: 0,
+          sellerRating: 4.8,
+          availability: p.stock > 0,
+          shippingCostPaise: 0,
+          deliveryEstimate: "2-3 days",
+          productUrl: p.storeUrl ? `${p.storeUrl}/products/${p.id}` : p.sourceUrl,
+          imageUrl: p.imageUrl || null,
+          priceFetchedAt: new Date(),
+        },
+      ],
+    };
   }
+
   async getOffers(productId: string): Promise<NormalizedOffer[]> {
-    return [];
+    const p = await this.getProduct(productId);
+    return p ? p.offers : [];
   }
+
   async getMerchant(merchantId: string): Promise<NormalizedMerchant | null> {
-    return null;
+    const store = CONNECTED_STORES[merchantId.toLowerCase()];
+    if (!store) return null;
+    return {
+      id: store.slug,
+      name: store.name,
+      logo: null,
+      source: store.slug,
+      isActive: true,
+      isRazorpayEnabled: true,
+      checkoutType: "direct",
+      catalogStatus: "AI_READY",
+    };
   }
 }
 
@@ -803,7 +911,11 @@ export class CommerceService {
     this.providers = {
       synthetic: new SyntheticProvider(prisma),
       ebay: new EbayProvider(),
-      merchant: new FutureMerchantProvider(),
+      stores: new StoreBridgeProvider(),
+      nexusstore: new StoreBridgeProvider("nexusstore"),
+      threadvault: new StoreBridgeProvider("threadvault"),
+      pixelmart: new StoreBridgeProvider("pixelmart"),
+      merchant: new StoreBridgeProvider(),
     };
   }
 
@@ -848,6 +960,14 @@ export class CommerceService {
       } catch (err) {
         console.error("eBay provider search failed:", err);
       }
+    }
+
+    // 3. Query Live Connected Stores (NexusStore, ThreadVault, PixelMart)
+    try {
+      const storeOffers = await this.getProvider("stores").search(params);
+      results.push(...storeOffers);
+    } catch (err: any) {
+      console.error("Live stores search failed:", err.message);
     }
 
     return results;

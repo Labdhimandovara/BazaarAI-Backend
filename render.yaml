@@ -31,3 +31,9 @@ services:
         sync: false
       - key: EBAY_DEV_ID
         sync: false
+      - key: THREADVAULT_API_URL
+        value: https://threadvault-api-i120.onrender.com
+      - key: PIXELMART_API_URL
+        value: https://pixelmart-api-2d25.onrender.com
+      - key: NEXUS_API_URL
+        value: https://demo-shop-api.onrender.com

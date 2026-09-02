@@ -6,7 +6,9 @@ export const bridgeRouter = Router();
 export interface StoreBridgeConfig {
   storeId: string;
   storeName: string;
+  vibe: string;
   baseUrl: string;
+  frontendUrl: string;
   authStrategy: "AUTO_LOGIN_JWT" | "STATIC_BEARER" | "API_KEY_HEADER" | "NONE";
   authConfig: {
     loginEndpoint: string;
@@ -18,41 +20,95 @@ export interface StoreBridgeConfig {
     apiKeyValue?: string;
   };
   endpointMappings: {
-    products: string; // default: "/products"
-    cart: string;     // default: "/cart"
-    checkout: string; // default: "/orders"
-    orders: string;   // default: "/orders"
+    products: string;
+    cart: string;
+    checkout: string;
+    orders: string;
   };
   lastTestedAt?: string;
   lastTestStatus?: "SUCCESS" | "FAILED" | "UNTESTED";
 }
 
-// In-Memory Active Configuration (Defaults initialized from environment)
-let activeConfig: StoreBridgeConfig = {
-  storeId: "demoshop-default",
-  storeName: "DemoShop Store",
-  baseUrl: process.env.DEMOSHOP_API_URL || "https://demo-shop-api.onrender.com/api",
-  authStrategy: "AUTO_LOGIN_JWT",
-  authConfig: {
-    loginEndpoint: "/auth/login",
-    email: process.env.DEMOSHOP_USER || "customer@demo.com",
-    password: process.env.DEMOSHOP_PASSWORD || "Customer@123",
-    tokenJsonPath: "data.token",
-    staticToken: "",
-    apiKeyHeader: "X-API-Key",
-    apiKeyValue: "",
+// 3 Connected Stores Registry
+export const STORES_REGISTRY: Record<string, StoreBridgeConfig> = {
+  nexusstore: {
+    storeId: "nexusstore",
+    storeName: "NexusStore",
+    vibe: "Sleek, high-performance smart apparel & tech-forward electronics",
+    baseUrl: process.env.NEXUS_API_URL || "https://demo-shop-api.onrender.com/api",
+    frontendUrl: "https://demo-shop-frontend.vercel.app",
+    authStrategy: "AUTO_LOGIN_JWT",
+    authConfig: {
+      loginEndpoint: "/auth/login",
+      email: process.env.NEXUS_USER || "customer@nexusstore.com",
+      password: process.env.NEXUS_PASSWORD || "Customer@123",
+      tokenJsonPath: "data.token",
+    },
+    endpointMappings: {
+      products: "/products",
+      cart: "/cart",
+      checkout: "/orders",
+      orders: "/orders",
+    },
+    lastTestStatus: "UNTESTED",
   },
-  endpointMappings: {
-    products: "/products",
-    cart: "/cart",
-    checkout: "/orders",
-    orders: "/orders",
+  threadvault: {
+    storeId: "threadvault",
+    storeName: "ThreadVault",
+    vibe: "Curated minimalist luxury fashion, bespoke streetwear & artisan acoustic audio",
+    baseUrl: process.env.THREADVAULT_API_URL || "https://threadvault-api-i120.onrender.com/api",
+    frontendUrl: "https://threadvault-frontend.vercel.app",
+    authStrategy: "AUTO_LOGIN_JWT",
+    authConfig: {
+      loginEndpoint: "/auth/login",
+      email: process.env.THREADVAULT_USER || "customer@threadvault.com",
+      password: process.env.THREADVAULT_PASSWORD || "Customer@123",
+      tokenJsonPath: "data.token",
+    },
+    endpointMappings: {
+      products: "/products",
+      cart: "/cart",
+      checkout: "/orders",
+      orders: "/orders",
+    },
+    lastTestStatus: "UNTESTED",
   },
-  lastTestedAt: undefined,
-  lastTestStatus: "UNTESTED",
+  pixelmart: {
+    storeId: "pixelmart",
+    storeName: "PixelMart",
+    vibe: "Next-gen creator equipment, interactive RGB/smart hardware & cyberpunk streetwear",
+    baseUrl: process.env.PIXELMART_API_URL || "https://pixelmart-api-2d25.onrender.com/api",
+    frontendUrl: "https://pixelmart-frontend.vercel.app",
+    authStrategy: "AUTO_LOGIN_JWT",
+    authConfig: {
+      loginEndpoint: "/auth/login",
+      email: process.env.PIXELMART_USER || "customer@pixelmart.com",
+      password: process.env.PIXELMART_PASSWORD || "Customer@123",
+      tokenJsonPath: "data.token",
+    },
+    endpointMappings: {
+      products: "/products",
+      cart: "/cart",
+      checkout: "/orders",
+      orders: "/orders",
+    },
+    lastTestStatus: "UNTESTED",
+  },
 };
 
-let cachedJwtToken: string | null = null;
+// Currently active default store
+let activeStoreId = "nexusstore";
+
+// Per-store token cache
+const cachedTokens: Record<string, { token: string; expiresAt: number }> = {};
+
+export function getActiveStore(requestedStore?: string): StoreBridgeConfig {
+  if (requestedStore) {
+    const key = requestedStore.toLowerCase().trim();
+    if (STORES_REGISTRY[key]) return STORES_REGISTRY[key];
+  }
+  return STORES_REGISTRY[activeStoreId] || STORES_REGISTRY["nexusstore"];
+}
 
 // Helper: Extract nested property via path like "data.token"
 function getNestedValue(obj: any, path: string): string | null {
@@ -69,73 +125,69 @@ function getNestedValue(obj: any, path: string): string | null {
   return typeof curr === "string" ? curr : null;
 }
 
-// Helper: Resolve Authentication Headers
-async function getAuthHeaders(forceRefresh = false): Promise<Record<string, string>> {
-  const config = activeConfig;
+// Helper: Resolve Authentication Headers for a specific store
+async function getAuthHeaders(storeConfig: StoreBridgeConfig, forceRefresh = false): Promise<Record<string, string>> {
+  if (storeConfig.authStrategy === "NONE") return {};
 
-  if (config.authStrategy === "NONE") {
-    return {};
+  if (storeConfig.authStrategy === "STATIC_BEARER") {
+    return { Authorization: `Bearer ${storeConfig.authConfig.staticToken || ""}` };
   }
 
-  if (config.authStrategy === "STATIC_BEARER") {
-    return {
-      Authorization: `Bearer ${config.authConfig.staticToken || ""}`,
-    };
-  }
-
-  if (config.authStrategy === "API_KEY_HEADER") {
-    const headerName = config.authConfig.apiKeyHeader || "X-API-Key";
-    return {
-      [headerName]: config.authConfig.apiKeyValue || "",
-    };
+  if (storeConfig.authStrategy === "API_KEY_HEADER") {
+    const headerName = storeConfig.authConfig.apiKeyHeader || "X-API-Key";
+    return { [headerName]: storeConfig.authConfig.apiKeyValue || "" };
   }
 
   // AUTO_LOGIN_JWT
-  if (!cachedJwtToken || forceRefresh) {
-    const loginUrl = `${config.baseUrl.replace(/\/$/, "")}${config.authConfig.loginEndpoint}`;
+  const cached = cachedTokens[storeConfig.storeId];
+  if (!cached || cached.expiresAt < Date.now() + 60000 || forceRefresh) {
+    const loginUrl = `${storeConfig.baseUrl.replace(/\/$/, "")}${storeConfig.authConfig.loginEndpoint}`;
     const res = await fetch(loginUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: config.authConfig.email,
-        password: config.authConfig.password,
+        email: storeConfig.authConfig.email,
+        password: storeConfig.authConfig.password,
       }),
     });
 
     if (!res.ok) {
       const errText = await res.text();
-      throw new Error(`Auto-login failed with status ${res.status}: ${errText}`);
+      throw new Error(`Auto-login to ${storeConfig.storeName} failed with status ${res.status}: ${errText}`);
     }
 
     const data = await res.json();
-    const token = getNestedValue(data, config.authConfig.tokenJsonPath || "data.token");
+    const token = getNestedValue(data, storeConfig.authConfig.tokenJsonPath || "data.token");
     if (!token) {
-      throw new Error(`Could not find token at path "${config.authConfig.tokenJsonPath}" in login response.`);
+      throw new Error(`Could not find token at path "${storeConfig.authConfig.tokenJsonPath}" in login response.`);
     }
 
-    cachedJwtToken = token;
+    cachedTokens[storeConfig.storeId] = {
+      token,
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    };
   }
 
   return {
-    Authorization: `Bearer ${cachedJwtToken}`,
+    Authorization: `Bearer ${cachedTokens[storeConfig.storeId].token}`,
   };
 }
 
 // Helper: Generic Forwarder with auto 401 retry
 async function forwardRequest(
+  storeConfig: StoreBridgeConfig,
   endpointPath: string,
   method: "GET" | "POST" | "PUT" | "DELETE",
   body?: any,
   queryParams?: Record<string, any>,
   requireAuth = true
 ): Promise<{ status: number; data: any; headers: any }> {
-  const config = activeConfig;
-  let url = `${config.baseUrl.replace(/\/$/, "")}${endpointPath}`;
+  let url = `${storeConfig.baseUrl.replace(/\/$/, "")}${endpointPath}`;
 
   if (queryParams && Object.keys(queryParams).length > 0) {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(queryParams)) {
-      if (v !== undefined && v !== null && v !== "") {
+      if (k !== "store" && v !== undefined && v !== null && v !== "") {
         params.append(k, String(v));
       }
     }
@@ -145,7 +197,7 @@ async function forwardRequest(
 
   let authHeaders: Record<string, string> = {};
   if (requireAuth) {
-    authHeaders = await getAuthHeaders(false);
+    authHeaders = await getAuthHeaders(storeConfig, false);
   }
 
   let res = await fetch(url, {
@@ -158,8 +210,8 @@ async function forwardRequest(
   });
 
   // Handle 401 Token Expiry by attempting one refresh
-  if (res.status === 401 && requireAuth && config.authStrategy === "AUTO_LOGIN_JWT") {
-    authHeaders = await getAuthHeaders(true);
+  if (res.status === 401 && requireAuth && storeConfig.authStrategy === "AUTO_LOGIN_JWT") {
+    authHeaders = await getAuthHeaders(storeConfig, true);
     res = await fetch(url, {
       method,
       headers: {
@@ -186,135 +238,305 @@ async function forwardRequest(
 }
 
 // ==========================================
-// 1. CHATGPT / CUSTOM GPT ACTION ENDPOINTS
+// 1. CHATGPT & GEMINI MULTI-STORE ENDPOINTS
 // ==========================================
 
-// GET /products
+// GET /stores - List all connected stores with health
+bridgeRouter.get("/stores", async (_req: Request, res: Response) => {
+  const storesList = Object.values(STORES_REGISTRY);
+  const healthChecks = await Promise.all(
+    storesList.map(async (store) => {
+      const start = Date.now();
+      try {
+        const checkUrl = `${store.baseUrl.replace(/\/api$/, "")}/health`;
+        const r = await fetch(checkUrl, { signal: AbortSignal.timeout(4000) });
+        return {
+          storeId: store.storeId,
+          status: r.ok ? "ONLINE" : `ERROR_${r.status}`,
+          latencyMs: Date.now() - start,
+        };
+      } catch (e: any) {
+        return {
+          storeId: store.storeId,
+          status: "OFFLINE",
+          latencyMs: Date.now() - start,
+        };
+      }
+    })
+  );
+
+  const results = storesList.map((s) => {
+    const h = healthChecks.find((hc) => hc.storeId === s.storeId);
+    return {
+      storeId: s.storeId,
+      name: s.storeName,
+      vibe: s.vibe,
+      baseUrl: s.baseUrl,
+      frontendUrl: s.frontendUrl,
+      isActiveDefault: s.storeId === activeStoreId,
+      status: h?.status || "UNKNOWN",
+      latencyMs: h?.latencyMs || null,
+      demoCustomer: s.authConfig.email,
+    };
+  });
+
+  return res.json({ success: true, count: results.length, activeStoreId, stores: results });
+});
+
+// POST /switch-store - Set the active store
+bridgeRouter.post("/switch-store", (req: Request, res: Response) => {
+  const { storeId } = req.body;
+  if (!storeId || !STORES_REGISTRY[storeId.toLowerCase()]) {
+    return res.status(400).json({
+      error: "INVALID_STORE",
+      message: `Store '${storeId}' not found. Available: ${Object.keys(STORES_REGISTRY).join(", ")}`,
+    });
+  }
+
+  activeStoreId = storeId.toLowerCase();
+  return res.json({
+    success: true,
+    message: `Switched active bridge store to ${STORES_REGISTRY[activeStoreId].storeName}`,
+    activeStore: STORES_REGISTRY[activeStoreId],
+  });
+});
+
+// GET /products - Search products (supports ?store=nexusstore|threadvault|pixelmart)
 bridgeRouter.get("/products", async (req: Request, res: Response) => {
   try {
+    const storeParam = req.query.store as string | undefined;
+
+    // If "all" is specified, search across all 3 stores simultaneously
+    if (storeParam === "all") {
+      const allStores = Object.values(STORES_REGISTRY);
+      const searchPromises = allStores.map(async (s) => {
+        try {
+          const r = await forwardRequest(
+            s,
+            s.endpointMappings.products || "/products",
+            "GET",
+            undefined,
+            req.query as Record<string, any>,
+            false
+          );
+          const data = r.data?.data !== undefined ? r.data.data : r.data;
+          const prods = data.products || data || [];
+          return prods.map((p: any) => ({ ...p, store: s.storeId, storeName: s.storeName, storeUrl: s.frontendUrl }));
+        } catch (e) {
+          return [];
+        }
+      });
+      const results = (await Promise.all(searchPromises)).flat();
+      return res.json({ success: true, count: results.length, products: results });
+    }
+
+    const store = getActiveStore(storeParam);
     const result = await forwardRequest(
-      activeConfig.endpointMappings.products || "/products",
+      store,
+      store.endpointMappings.products || "/products",
       "GET",
       undefined,
       req.query as Record<string, any>,
       false
     );
     const data = result.data?.data !== undefined ? result.data.data : result.data;
-    return res.status(result.status).json(data);
+    return res.status(result.status).json({
+      ...data,
+      store: store.storeId,
+      storeName: store.storeName,
+    });
   } catch (error: any) {
     console.error("[BRIDGE PRODUCTS ERROR]", error.message);
     return res.status(500).json({ error: error.message });
   }
 });
 
-// GET /cart
-bridgeRouter.get("/cart", async (_req: Request, res: Response) => {
+// GET /cart - View current cart
+bridgeRouter.get("/cart", async (req: Request, res: Response) => {
   try {
+    const store = getActiveStore(req.query.store as string | undefined);
     const result = await forwardRequest(
-      activeConfig.endpointMappings.cart || "/cart",
+      store,
+      store.endpointMappings.cart || "/cart",
       "GET",
       undefined,
       undefined,
       true
     );
     const data = result.data?.data !== undefined ? result.data.data : result.data;
-    return res.status(result.status).json(data);
+    return res.status(result.status).json({
+      ...data,
+      store: store.storeId,
+      storeName: store.storeName,
+    });
   } catch (error: any) {
     console.error("[BRIDGE GET CART ERROR]", error.message);
     return res.status(500).json({ error: error.message });
   }
 });
 
-// POST /cart
+// POST /cart - Add to cart
 bridgeRouter.post("/cart", async (req: Request, res: Response) => {
   try {
+    const store = getActiveStore(req.body.store || (req.query.store as string | undefined));
     const result = await forwardRequest(
-      activeConfig.endpointMappings.cart || "/cart",
+      store,
+      store.endpointMappings.cart || "/cart",
       "POST",
       req.body,
       undefined,
       true
     );
     const data = result.data?.data !== undefined ? result.data.data : result.data;
-    return res.status(result.status).json(data);
+    return res.status(result.status).json({
+      ...data,
+      store: store.storeId,
+      storeName: store.storeName,
+    });
   } catch (error: any) {
     console.error("[BRIDGE POST CART ERROR]", error.message);
     return res.status(500).json({ error: error.message });
   }
 });
 
-// POST /checkout
+// POST /checkout - Place order
 bridgeRouter.post("/checkout", async (req: Request, res: Response) => {
   try {
+    const store = getActiveStore(req.body.store || (req.query.store as string | undefined));
     const result = await forwardRequest(
-      activeConfig.endpointMappings.checkout || "/orders",
+      store,
+      store.endpointMappings.checkout || "/orders",
       "POST",
       req.body,
       undefined,
       true
     );
     const data = result.data?.data !== undefined ? result.data.data : result.data;
-    return res.status(result.status).json(data);
+    return res.status(result.status).json({
+      ...data,
+      store: store.storeId,
+      storeName: store.storeName,
+    });
   } catch (error: any) {
     console.error("[BRIDGE CHECKOUT ERROR]", error.message);
     return res.status(500).json({ error: error.message });
   }
 });
 
-// GET /orders
-bridgeRouter.get("/orders", async (_req: Request, res: Response) => {
+// GET /orders - Get customer orders
+bridgeRouter.get("/orders", async (req: Request, res: Response) => {
   try {
+    const store = getActiveStore(req.query.store as string | undefined);
     const result = await forwardRequest(
-      activeConfig.endpointMappings.orders || "/orders",
+      store,
+      store.endpointMappings.orders || "/orders",
       "GET",
       undefined,
       undefined,
       true
     );
     const data = result.data?.data !== undefined ? result.data.data : result.data;
-    return res.status(result.status).json(data);
+    return res.status(result.status).json({
+      ...data,
+      store: store.storeId,
+      storeName: store.storeName,
+    });
   } catch (error: any) {
     console.error("[BRIDGE ORDERS ERROR]", error.message);
     return res.status(500).json({ error: error.message });
   }
 });
 
-// GET /openapi.json - Dynamic OpenAPI Schema for ChatGPT
+// ==========================================
+// 2. STORE-SPECIFIC CONVENIENCE ROUTES
+// ==========================================
+bridgeRouter.get("/:store/products", async (req: Request, res: Response) => {
+  const store = getActiveStore(req.params.store);
+  const result = await forwardRequest(store, store.endpointMappings.products || "/products", "GET", undefined, req.query, false);
+  return res.status(result.status).json(result.data);
+});
+
+bridgeRouter.get("/:store/cart", async (req: Request, res: Response) => {
+  const store = getActiveStore(req.params.store);
+  const result = await forwardRequest(store, store.endpointMappings.cart || "/cart", "GET", undefined, undefined, true);
+  return res.status(result.status).json(result.data);
+});
+
+bridgeRouter.post("/:store/cart", async (req: Request, res: Response) => {
+  const store = getActiveStore(req.params.store);
+  const result = await forwardRequest(store, store.endpointMappings.cart || "/cart", "POST", req.body, undefined, true);
+  return res.status(result.status).json(result.data);
+});
+
+bridgeRouter.post("/:store/checkout", async (req: Request, res: Response) => {
+  const store = getActiveStore(req.params.store);
+  const result = await forwardRequest(store, store.endpointMappings.checkout || "/orders", "POST", req.body, undefined, true);
+  return res.status(result.status).json(result.data);
+});
+
+bridgeRouter.get("/:store/orders", async (req: Request, res: Response) => {
+  const store = getActiveStore(req.params.store);
+  const result = await forwardRequest(store, store.endpointMappings.orders || "/orders", "GET", undefined, undefined, true);
+  return res.status(result.status).json(result.data);
+});
+
+// ==========================================
+// 3. DYNAMIC OPENAPI 3.1 SCHEMA FOR CHATGPT
+// ==========================================
 bridgeRouter.get("/openapi.json", (req: Request, res: Response) => {
   const protocol = req.headers["x-forwarded-proto"] || req.protocol || "https";
   const host = req.headers["x-forwarded-host"] || req.get("host") || "localhost:8000";
-  const serverUrl = `${protocol}://${host}/bazaar`;
+  const serverUrl = `${protocol}://${host}/api/bridge`;
 
   const spec = {
     openapi: "3.1.0",
     info: {
-      title: "Bazaar AI Shopping Assistant",
+      title: "Bazaar AI Multi-Store Shopping Assistant",
       version: "1.0.0",
-      description: `Universal AI Shopping Bridge for ${activeConfig.storeName || "DemoShop"}. Connects AI Agents to live merchant catalogs and checkouts.`,
+      description:
+        "Universal AI Shopping Bridge connecting ChatGPT and Gemini to NexusStore, ThreadVault, and PixelMart. Seamlessly search products, manage carts, and execute checkout across all 3 stores.",
     },
     servers: [
       {
         url: serverUrl,
-        description: "Active Cloud Bridge Server",
+        description: "Bazaar AI Bridge Server",
       },
     ],
     paths: {
+      "/stores": {
+        get: {
+          operationId: "listConnectedStores",
+          summary: "List all connected stores (NexusStore, ThreadVault, PixelMart) and availability",
+          responses: {
+            "200": {
+              description: "List of stores with slugs, vibes, and health",
+            },
+          },
+        },
+      },
       "/products": {
         get: {
           operationId: "listProducts",
-          summary: "Search catalog products",
+          summary: "Search catalog products across stores",
           parameters: [
+            {
+              name: "store",
+              in: "query",
+              description: "Store to search (nexusstore | threadvault | pixelmart | all)",
+              required: false,
+              schema: { type: "string", enum: ["nexusstore", "threadvault", "pixelmart", "all"] },
+            },
             {
               name: "search",
               in: "query",
-              description: "Product keyword or name to search (e.g. shirt, shoes, watch)",
+              description: "Product keyword to search",
               required: false,
               schema: { type: "string" },
             },
             {
               name: "category",
               in: "query",
-              description: "Filter by category (e.g. Clothing, Electronics, Books, Accessories)",
+              description: "Filter by category (Clothing or Tech)",
               required: false,
               schema: { type: "string" },
             },
@@ -329,16 +551,34 @@ bridgeRouter.get("/openapi.json", (req: Request, res: Response) => {
       "/cart": {
         get: {
           operationId: "viewCart",
-          summary: "View current shopping cart",
+          summary: "View current shopping cart on a store",
+          parameters: [
+            {
+              name: "store",
+              in: "query",
+              description: "Target store (nexusstore | threadvault | pixelmart)",
+              required: false,
+              schema: { type: "string", enum: ["nexusstore", "threadvault", "pixelmart"] },
+            },
+          ],
           responses: {
             "200": {
-              description: "Current cart items, total amount, and item count",
+              description: "Current cart items and totals",
             },
           },
         },
         post: {
           operationId: "addToCart",
           summary: "Add product to shopping cart",
+          parameters: [
+            {
+              name: "store",
+              in: "query",
+              description: "Target store (nexusstore | threadvault | pixelmart)",
+              required: false,
+              schema: { type: "string", enum: ["nexusstore", "threadvault", "pixelmart"] },
+            },
+          ],
           requestBody: {
             required: true,
             content: {
@@ -347,15 +587,9 @@ bridgeRouter.get("/openapi.json", (req: Request, res: Response) => {
                   type: "object",
                   required: ["productId"],
                   properties: {
-                    productId: {
-                      type: "string",
-                      description: "The unique ID of the product to add",
-                    },
-                    quantity: {
-                      type: "integer",
-                      default: 1,
-                      description: "Number of items to add",
-                    },
+                    productId: { type: "string", description: "Product ID to add" },
+                    quantity: { type: "integer", default: 1 },
+                    store: { type: "string", description: "Optional store override" },
                   },
                 },
               },
@@ -372,6 +606,15 @@ bridgeRouter.get("/openapi.json", (req: Request, res: Response) => {
         post: {
           operationId: "checkoutOrder",
           summary: "Place order and checkout current cart",
+          parameters: [
+            {
+              name: "store",
+              in: "query",
+              description: "Target store (nexusstore | threadvault | pixelmart)",
+              required: false,
+              schema: { type: "string", enum: ["nexusstore", "threadvault", "pixelmart"] },
+            },
+          ],
           requestBody: {
             required: true,
             content: {
@@ -384,19 +627,15 @@ bridgeRouter.get("/openapi.json", (req: Request, res: Response) => {
                       type: "object",
                       required: ["name", "street", "city", "country", "zip"],
                       properties: {
-                        name: { type: "string", description: "Recipient full name" },
-                        street: { type: "string", description: "Street address" },
-                        city: { type: "string", description: "City" },
-                        country: { type: "string", description: "Country (e.g. USA, India)" },
-                        zip: { type: "string", description: "Postal or ZIP code" },
+                        name: { type: "string" },
+                        street: { type: "string" },
+                        city: { type: "string" },
+                        country: { type: "string" },
+                        zip: { type: "string" },
                       },
                     },
-                    paymentMethod: {
-                      type: "string",
-                      enum: ["card", "cash"],
-                      default: "card",
-                      description: "Payment method to use",
-                    },
+                    paymentMethod: { type: "string", default: "card" },
+                    store: { type: "string" },
                   },
                 },
               },
@@ -404,7 +643,7 @@ bridgeRouter.get("/openapi.json", (req: Request, res: Response) => {
           },
           responses: {
             "200": {
-              description: "Order placed successfully with order ID and summary",
+              description: "Order placed successfully",
             },
           },
         },
@@ -413,9 +652,18 @@ bridgeRouter.get("/openapi.json", (req: Request, res: Response) => {
         get: {
           operationId: "getOrderHistory",
           summary: "Fetch customer order history and tracking status",
+          parameters: [
+            {
+              name: "store",
+              in: "query",
+              description: "Target store (nexusstore | threadvault | pixelmart)",
+              required: false,
+              schema: { type: "string", enum: ["nexusstore", "threadvault", "pixelmart"] },
+            },
+          ],
           responses: {
             "200": {
-              description: "List of past orders and fulfillment statuses",
+              description: "List of past orders and statuses",
             },
           },
         },
@@ -427,198 +675,44 @@ bridgeRouter.get("/openapi.json", (req: Request, res: Response) => {
 });
 
 // ==========================================
-// 2. DASHBOARD MANAGEMENT & DIAGNOSTICS APIs
+// 4. DIAGNOSTICS & TESTING APIS
 // ==========================================
-
-// GET /config
 bridgeRouter.get("/config", (_req: Request, res: Response) => {
-  // Return config with password / tokens masked for safety
-  const safeConfig = {
-    ...activeConfig,
+  const safeStores = Object.values(STORES_REGISTRY).map((s) => ({
+    ...s,
     authConfig: {
-      ...activeConfig.authConfig,
-      password: activeConfig.authConfig.password ? "••••••••" : "",
-      staticToken: activeConfig.authConfig.staticToken ? "••••••••" : "",
-      apiKeyValue: activeConfig.authConfig.apiKeyValue ? "••••••••" : "",
+      ...s.authConfig,
+      password: "••••••••",
     },
-    hasCachedToken: !!cachedJwtToken,
-  };
-  return res.json({ config: safeConfig });
+    hasCachedToken: !!cachedTokens[s.storeId],
+  }));
+
+  return res.json({
+    activeStoreId,
+    stores: safeStores,
+  });
 });
 
-// POST /config
-bridgeRouter.post("/config", (req: Request, res: Response) => {
-  try {
-    const { storeName, baseUrl, authStrategy, authConfig, endpointMappings } = req.body;
-
-    if (baseUrl) activeConfig.baseUrl = baseUrl.trim();
-    if (storeName) activeConfig.storeName = storeName.trim();
-    if (authStrategy) activeConfig.authStrategy = authStrategy;
-
-    if (authConfig) {
-      if (authConfig.loginEndpoint !== undefined) activeConfig.authConfig.loginEndpoint = authConfig.loginEndpoint;
-      if (authConfig.email !== undefined) activeConfig.authConfig.email = authConfig.email;
-      // Only overwrite password if a real non-masked value was submitted
-      if (authConfig.password && authConfig.password !== "••••••••") {
-        activeConfig.authConfig.password = authConfig.password;
-      }
-      if (authConfig.tokenJsonPath !== undefined) activeConfig.authConfig.tokenJsonPath = authConfig.tokenJsonPath;
-      if (authConfig.staticToken && authConfig.staticToken !== "••••••••") {
-        activeConfig.authConfig.staticToken = authConfig.staticToken;
-      }
-      if (authConfig.apiKeyHeader !== undefined) activeConfig.authConfig.apiKeyHeader = authConfig.apiKeyHeader;
-      if (authConfig.apiKeyValue && authConfig.apiKeyValue !== "••••••••") {
-        activeConfig.authConfig.apiKeyValue = authConfig.apiKeyValue;
-      }
-    }
-
-    if (endpointMappings) {
-      activeConfig.endpointMappings = {
-        ...activeConfig.endpointMappings,
-        ...endpointMappings,
-      };
-    }
-
-    // Invalidate cached token on config change
-    cachedJwtToken = null;
-    activeConfig.lastTestStatus = "UNTESTED";
-
-    return res.json({ success: true, message: "Bridge configuration updated.", config: activeConfig });
-  } catch (error: any) {
-    return res.status(500).json({ error: error.message });
-  }
-});
-
-// POST /test-auth
 bridgeRouter.post("/test-auth", async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
-    // Optionally test against credentials provided in the test payload
-    const testEmail = req.body.email || activeConfig.authConfig.email;
-    const testPassword = (req.body.password && req.body.password !== "••••••••") 
-      ? req.body.password 
-      : activeConfig.authConfig.password;
-    const testBaseUrl = req.body.baseUrl || activeConfig.baseUrl;
-    const testLoginEndpoint = req.body.loginEndpoint || activeConfig.authConfig.loginEndpoint;
-    const testTokenPath = req.body.tokenJsonPath || activeConfig.authConfig.tokenJsonPath;
-
-    const loginUrl = `${testBaseUrl.replace(/\/$/, "")}${testLoginEndpoint}`;
-    const response = await fetch(loginUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: testEmail,
-        password: testPassword,
-      }),
-    });
-
+    const store = getActiveStore(req.body.storeId);
+    const headers = await getAuthHeaders(store, true);
     const latencyMs = Date.now() - startTime;
-    const resData = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      activeConfig.lastTestedAt = new Date().toISOString();
-      activeConfig.lastTestStatus = "FAILED";
-      return res.status(response.status).json({
-        success: false,
-        latencyMs,
-        status: response.status,
-        message: resData?.error || `Authentication failed with status ${response.status}`,
-        details: resData,
-      });
-    }
-
-    const token = getNestedValue(resData, testTokenPath);
-    if (!token) {
-      activeConfig.lastTestedAt = new Date().toISOString();
-      activeConfig.lastTestStatus = "FAILED";
-      return res.status(422).json({
-        success: false,
-        latencyMs,
-        message: `Response received, but token was not found at JSON path "${testTokenPath}"`,
-        rawResponse: resData,
-      });
-    }
-
-    // Save cached token
-    cachedJwtToken = token;
-    activeConfig.lastTestedAt = new Date().toISOString();
-    activeConfig.lastTestStatus = "SUCCESS";
-
     return res.json({
       success: true,
+      store: store.storeId,
+      storeName: store.storeName,
       latencyMs,
-      tokenPreview: `${token.substring(0, 16)}...${token.substring(token.length - 8)}`,
-      user: resData?.data?.user || { email: testEmail },
-      message: "Authentication successful. JWT Bearer token cached for GPT Actions.",
-    });
-  } catch (error: any) {
-    const latencyMs = Date.now() - startTime;
-    activeConfig.lastTestedAt = new Date().toISOString();
-    activeConfig.lastTestStatus = "FAILED";
-    return res.status(500).json({
-      success: false,
-      latencyMs,
-      message: error.message || "Failed to reach target merchant endpoint",
-    });
-  }
-});
-
-// POST /test-action
-bridgeRouter.post("/test-action", async (req: Request, res: Response) => {
-  const startTime = Date.now();
-  try {
-    const { action, params, payload } = req.body;
-    let endpoint = "/products";
-    let method: "GET" | "POST" = "GET";
-    let reqBody = payload;
-    let query = params;
-    let requireAuth = true;
-
-    switch (action) {
-      case "products":
-        endpoint = activeConfig.endpointMappings.products || "/products";
-        method = "GET";
-        requireAuth = false;
-        break;
-      case "cart":
-        endpoint = activeConfig.endpointMappings.cart || "/cart";
-        method = "GET";
-        break;
-      case "addToCart":
-        endpoint = activeConfig.endpointMappings.cart || "/cart";
-        method = "POST";
-        break;
-      case "checkout":
-        endpoint = activeConfig.endpointMappings.checkout || "/orders";
-        method = "POST";
-        break;
-      case "orders":
-        endpoint = activeConfig.endpointMappings.orders || "/orders";
-        method = "GET";
-        break;
-      default:
-        return res.status(400).json({ error: `Unknown test action: ${action}` });
-    }
-
-    const fullUrl = `${activeConfig.baseUrl.replace(/\/$/, "")}${endpoint}`;
-    const result = await forwardRequest(endpoint, method, reqBody, query, requireAuth);
-    const latencyMs = Date.now() - startTime;
-
-    return res.json({
-      success: result.status >= 200 && result.status < 300,
-      action,
-      method,
-      endpoint: fullUrl,
-      status: result.status,
-      latencyMs,
-      data: result.data,
+      tokenPreview: `${headers.Authorization.substring(0, 20)}...`,
+      message: `Authentication successful for ${store.storeName}. JWT Bearer cached.`,
     });
   } catch (error: any) {
     const latencyMs = Date.now() - startTime;
     return res.status(500).json({
       success: false,
       latencyMs,
-      error: error.message,
+      message: error.message,
     });
   }
 });
