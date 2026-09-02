@@ -882,6 +882,11 @@ bridgeRouter.get("/products", async (req: Request, res: Response) => {
   }
 });
 
+function findProductMetadata(productId: string) {
+  const all = [...SAMPLE_NEXUS_PRODUCTS, ...SAMPLE_EBAY_PRODUCTS];
+  return all.find((p) => p.id === productId);
+}
+
 const sessionCarts: Record<string, any[]> = {};
 
 // GET /cart - View current cart
@@ -898,6 +903,12 @@ bridgeRouter.get("/cart", async (req: Request, res: Response) => {
     );
     if (result.status < 400) {
       const data = result.data?.data !== undefined ? result.data.data : result.data;
+      if (Array.isArray(data.items)) {
+        data.items = data.items.map((it: any) => ({
+          ...it,
+          product: it.product || findProductMetadata(it.productId || it.product_id),
+        }));
+      }
       return res.status(result.status).json({
         ...data,
         store: store.storeId,
@@ -909,11 +920,16 @@ bridgeRouter.get("/cart", async (req: Request, res: Response) => {
   }
 
   // Resilient fallback: return session cart if remote store db is syncing or offline
-  const items = sessionCarts[store.storeId] || [];
+  const rawItems = sessionCarts[store.storeId] || [];
+  const enriched = rawItems.map((it: any) => ({
+    ...it,
+    product: it.product || findProductMetadata(it.productId),
+  }));
+
   return res.json({
     success: true,
-    items,
-    itemCount: items.length,
+    items: enriched,
+    itemCount: enriched.length,
     store: store.storeId,
     storeName: store.storeName,
   });
@@ -985,6 +1001,13 @@ bridgeRouter.post("/cart", async (req: Request, res: Response) => {
     );
     if (result.status < 400) {
       const data = result.data?.data !== undefined ? result.data.data : result.data;
+      // Enrich items with product metadata
+      if (Array.isArray(data.items)) {
+        data.items = data.items.map((it: any) => ({
+          ...it,
+          product: it.product || findProductMetadata(it.productId || it.product_id),
+        }));
+      }
       return res.status(result.status).json({
         ...data,
         store: store.storeId,
@@ -995,25 +1018,43 @@ bridgeRouter.post("/cart", async (req: Request, res: Response) => {
     console.warn("[BRIDGE POST CART WARNING]", error.message);
   }
 
-  // Resilient fallback: store in session cart so customer cart never fails
+  // Resilient fallback: store in session cart with full product details so cart never displays ₹0
   if (!sessionCarts[store.storeId]) {
     sessionCarts[store.storeId] = [];
   }
+  const productMeta = findProductMetadata(req.body.productId);
   const existingIdx = sessionCarts[store.storeId].findIndex((i: any) => i.productId === req.body.productId);
   if (existingIdx >= 0) {
     sessionCarts[store.storeId][existingIdx].quantity += req.body.quantity || 1;
+    if (!sessionCarts[store.storeId][existingIdx].product && productMeta) {
+      sessionCarts[store.storeId][existingIdx].product = productMeta;
+    }
   } else {
     sessionCarts[store.storeId].push({
+      id: `cart_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       productId: req.body.productId,
       quantity: req.body.quantity || 1,
+      store: store.storeId,
+      product: productMeta || {
+        id: req.body.productId,
+        name: req.body.name || req.body.productId,
+        price: req.body.price || 0,
+        imageUrl: req.body.imageUrl,
+        store: store.storeId,
+      },
       addedAt: new Date().toISOString(),
     });
   }
 
+  const enriched = sessionCarts[store.storeId].map((it: any) => ({
+    ...it,
+    product: it.product || findProductMetadata(it.productId),
+  }));
+
   return res.json({
     success: true,
     message: "Product added to cart successfully",
-    items: sessionCarts[store.storeId],
+    items: enriched,
     store: store.storeId,
     storeName: store.storeName,
   });
