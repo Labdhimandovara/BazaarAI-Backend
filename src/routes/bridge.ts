@@ -938,10 +938,10 @@ bridgeRouter.get("/cart", async (req: Request, res: Response) => {
 // POST /checkout - Place order with policy limit enforcement
 bridgeRouter.post("/checkout", async (req: Request, res: Response) => {
   try {
-    const budgetLimit = req.body.budgetLimit || 15000;
+    const budgetLimit = req.body.budgetLimit;
     const orderTotal = req.body.total || req.body.amount;
 
-    if (orderTotal && orderTotal > budgetLimit) {
+    if (budgetLimit && orderTotal && orderTotal > budgetLimit) {
       return res.status(400).json({
         error: "POLICY_LIMIT_EXCEEDED",
         message: `Transaction blocked: Order total of ₹${orderTotal.toLocaleString()} exceeds authorized policy limit of ₹${budgetLimit.toLocaleString()}.`,
