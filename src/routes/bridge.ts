@@ -426,6 +426,216 @@ const SAMPLE_NEXUS_PRODUCTS = [
     storeName: "NexusStore",
     storeUrl: "https://demo-shop-frontend.vercel.app",
   },
+  {
+    id: "nx-smart-fit-watch",
+    name: "Nexus ChronoPulse Smart Watch with ECG & OLED Display",
+    description: "Precision health tracking, aerospace titanium case, always-on AMOLED display, and 7-day battery life.",
+    price: 6499,
+    stock: 30,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop",
+    store: "nexusstore",
+    storeName: "NexusStore",
+    storeUrl: "https://demo-shop-frontend.vercel.app",
+  },
+];
+
+const SAMPLE_THREADVAULT_PRODUCTS = [
+  {
+    id: "thread-dap-player",
+    name: "Portable High-Resolution Audio Player (DAP)",
+    description: "Dual ESS SABRE ES9038Q2M DACs, native DSD512 decoding, balanced 4.4mm and 3.5mm outputs.",
+    price: 42999,
+    stock: 12,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1545454675-3531b543be5d?w=600&auto=format&fit=crop",
+    store: "threadvault",
+    storeName: "ThreadVault",
+    storeUrl: "https://threadvault-frontend.vercel.app",
+  },
+  {
+    id: "thread-planar-headphones",
+    name: "Planar Magnetic Open-Back Audiophile Studio Headphones",
+    description: "Acoustically transparent open-back headphones with ultra-thin nanometer diaphragms for pure natural sound.",
+    price: 38999,
+    stock: 15,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop",
+    store: "threadvault",
+    storeName: "ThreadVault",
+    storeUrl: "https://threadvault-frontend.vercel.app",
+  },
+  {
+    id: "thread-artisan-earphones",
+    name: "Artisan Hybrid In-Ear Audio Monitors (IEMs)",
+    description: "High-resolution dual balanced armature drivers, precision acoustic chamber, and detachable silver-plated cable.",
+    price: 4799,
+    stock: 20,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=600&auto=format&fit=crop",
+    store: "threadvault",
+    storeName: "ThreadVault",
+    storeUrl: "https://threadvault-frontend.vercel.app",
+  },
+  {
+    id: "thread-cashmere-sweater",
+    name: "Mongolian Cashmere Mockneck Sweater",
+    description: "100% Grade-A Mongolian cashmere with ribbed trims and understated tailored silhouette in oatmeal melange.",
+    price: 14999,
+    stock: 35,
+    category: "Clothing",
+    imageUrl: "https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?w=600&auto=format&fit=crop",
+    store: "threadvault",
+    storeName: "ThreadVault",
+    storeUrl: "https://threadvault-frontend.vercel.app",
+  },
+  {
+    id: "thread-selvedge-denim-jacket",
+    name: "Japanese 14oz Selvedge Denim Jacket",
+    description: "Kuroki mills raw indigo selvedge denim with antique brass hardware and reinforced chain stitching.",
+    price: 18499,
+    stock: 25,
+    category: "Clothing",
+    imageUrl: "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=600&auto=format&fit=crop",
+    store: "threadvault",
+    storeName: "ThreadVault",
+    storeUrl: "https://threadvault-frontend.vercel.app",
+  },
+  {
+    id: "thread-supima-tee",
+    name: "Heavyweight Supima Cotton Boxy Tee",
+    description: "300 GSM American Supima cotton with drop-shoulder cut and high-density ribbed collar in chalk white.",
+    price: 3499,
+    stock: 80,
+    category: "Clothing",
+    imageUrl: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600&auto=format&fit=crop",
+    store: "threadvault",
+    storeName: "ThreadVault",
+    storeUrl: "https://threadvault-frontend.vercel.app",
+  },
+  {
+    id: "thread-silk-camp-shirt",
+    name: "Raw Silk Camp Collar Shirt",
+    description: "Subtle slub textured raw mulberry silk short-sleeve shirt with vintage notched collar in washed ecru.",
+    price: 8999,
+    stock: 45,
+    category: "Clothing",
+    imageUrl: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&auto=format&fit=crop",
+    store: "threadvault",
+    storeName: "ThreadVault",
+    storeUrl: "https://threadvault-frontend.vercel.app",
+  },
+  {
+    id: "thread-silver-cable",
+    name: "Artisan Braided Silver Audio Cable (4.4mm)",
+    description: "8-core monocrystalline pure silver custom cable with rhodium-plated 4.4mm balanced connector.",
+    price: 6499,
+    stock: 50,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop",
+    store: "threadvault",
+    storeName: "ThreadVault",
+    storeUrl: "https://threadvault-frontend.vercel.app",
+  },
+];
+
+const SAMPLE_PIXELMART_PRODUCTS = [
+  {
+    id: "px-apex-creator-laptop",
+    name: "Apex 16-Inch High-Performance Creator Gaming Laptop",
+    description: "NVIDIA GeForce RTX 4080 (175W), Intel Core i9-14900HX, 32GB DDR5, 2TB Gen4 SSD, 240Hz Mini-LED display.",
+    price: 54999,
+    stock: 10,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=600&auto=format&fit=crop",
+    store: "pixelmart",
+    storeName: "PixelMart",
+    storeUrl: "https://pixelmart-frontend.vercel.app",
+  },
+  {
+    id: "px-cyberdeck-portable-terminal",
+    name: "Cyberdeck Ultra-Portable Field Laptop & Terminal",
+    description: "Hardened Pelican-style chassis with mechanical ortholinear keyboard, 7-inch sunlight readable display, internal 20000mAh battery.",
+    price: 32999,
+    stock: 8,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=600&auto=format&fit=crop",
+    store: "pixelmart",
+    storeName: "PixelMart",
+    storeUrl: "https://pixelmart-frontend.vercel.app",
+  },
+  {
+    id: "px-rgb-gaming-headset",
+    name: "PixelMart CyberPulse RGB 7.1 Spatial Gaming Headset",
+    description: "50mm neodymium audio drivers, virtual 7.1 surround sound, noise-cancelling broadcast mic, and RGB aura sync.",
+    price: 3999,
+    stock: 35,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=600&auto=format&fit=crop",
+    store: "pixelmart",
+    storeName: "PixelMart",
+    storeUrl: "https://pixelmart-frontend.vercel.app",
+  },
+  {
+    id: "px-4k-capture-card",
+    name: "4K60 Pro HDR Ultra-Low Latency Video Capture Card",
+    description: "PCIe and external USB 3.2 video capture interface capturing uncompressed 4K60 HDR10 with VRR passthrough.",
+    price: 17999,
+    stock: 28,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=600&auto=format&fit=crop",
+    store: "pixelmart",
+    storeName: "PixelMart",
+    storeUrl: "https://pixelmart-frontend.vercel.app",
+  },
+  {
+    id: "px-oled-stream-deck",
+    name: "15-Key Interactive OLED Stream Deck",
+    description: "Customizable tactile keys with full-color LCD screens, dual rotary encoders, and instant scene triggering.",
+    price: 14999,
+    stock: 40,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1612287233207-695e29a3a9ad?w=600&auto=format&fit=crop",
+    store: "pixelmart",
+    storeName: "PixelMart",
+    storeUrl: "https://pixelmart-frontend.vercel.app",
+  },
+  {
+    id: "px-8k-gaming-keyboard",
+    name: "Magnetic Hall-Effect 8K RGB Gaming Keyboard",
+    description: "Rapid-trigger analog hall-effect magnetic switches with 0.1mm actuation and per-key addressable RGB.",
+    price: 18999,
+    stock: 30,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&auto=format&fit=crop",
+    store: "pixelmart",
+    storeName: "PixelMart",
+    storeUrl: "https://pixelmart-frontend.vercel.app",
+  },
+  {
+    id: "px-neon-cyber-tee",
+    name: "Neon Cybernetic Oversized Graphic Tee",
+    description: "280 GSM combed cotton drop-shoulder tee featuring high-density neon ultraviolet reactive silkscreen.",
+    price: 2499,
+    stock: 100,
+    category: "Clothing",
+    imageUrl: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&auto=format&fit=crop",
+    store: "pixelmart",
+    storeName: "PixelMart",
+    storeUrl: "https://pixelmart-frontend.vercel.app",
+  },
+  {
+    id: "px-xlr-broadcast-mic",
+    name: "Broadcast XLR Dynamic Microphone with Boom Arm",
+    description: "Cardioid studio mic with built-in pop filter, internal air shockmount, and heavy duty aluminum boom stand.",
+    price: 21999,
+    stock: 25,
+    category: "Tech",
+    imageUrl: "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&auto=format&fit=crop",
+    store: "pixelmart",
+    storeName: "PixelMart",
+    storeUrl: "https://pixelmart-frontend.vercel.app",
+  },
 ];
 
 // Currently active default store
@@ -798,9 +1008,15 @@ bridgeRouter.get("/products", async (req: Request, res: Response) => {
           const data = r.data?.data !== undefined ? r.data.data : r.data;
           const prods = data.products || data || [];
 
-          // If nexusstore remote database has issues, use SAMPLE_NEXUS_PRODUCTS
+          // If remote store fails, times out, or returns empty, use verified pre-warmed catalog
           if (s.storeId === "nexusstore" && (!Array.isArray(prods) || prods.length === 0)) {
             return SAMPLE_NEXUS_PRODUCTS;
+          }
+          if (s.storeId === "threadvault" && (!Array.isArray(prods) || prods.length === 0)) {
+            return SAMPLE_THREADVAULT_PRODUCTS;
+          }
+          if (s.storeId === "pixelmart" && (!Array.isArray(prods) || prods.length === 0)) {
+            return SAMPLE_PIXELMART_PRODUCTS;
           }
 
           if (Array.isArray(prods)) {
@@ -809,14 +1025,16 @@ bridgeRouter.get("/products", async (req: Request, res: Response) => {
           return [];
         } catch (e) {
           if (s.storeId === "nexusstore") return SAMPLE_NEXUS_PRODUCTS;
+          if (s.storeId === "threadvault") return SAMPLE_THREADVAULT_PRODUCTS;
+          if (s.storeId === "pixelmart") return SAMPLE_PIXELMART_PRODUCTS;
           return [];
         }
       });
 
       let results = (await Promise.all(searchPromises)).flat();
 
-      // Include real live eBay items
-      const liveEbayItems = await searchRealEbay(search, maxPrice, 4);
+      // Include real live eBay items (capped at 2 so eBay complements rather than dominates)
+      const liveEbayItems = await searchRealEbay(search, maxPrice, 2);
       results.push(...liveEbayItems);
 
       // Uniform Category & Query Relevance Filter
@@ -825,6 +1043,34 @@ bridgeRouter.get("/products", async (req: Request, res: Response) => {
       // Strict Price Limit Filter
       if (maxPrice !== undefined && !isNaN(maxPrice)) {
         results = results.filter((p) => (p.price || 0) <= maxPrice);
+      }
+
+      // Multi-Store Balanced Representation
+      if (results.length > 0) {
+        const byStore: Record<string, any[]> = {};
+        for (const p of results) {
+          const sKey = p.store || "nexusstore";
+          if (!byStore[sKey]) byStore[sKey] = [];
+          byStore[sKey].push(p);
+        }
+
+        const balanced: any[] = [];
+        const storeOrder = ["nexusstore", "threadvault", "pixelmart", "ebay"];
+        const presentKeys = Object.keys(byStore);
+        const orderedKeys = [
+          ...storeOrder.filter((k) => presentKeys.includes(k)),
+          ...presentKeys.filter((k) => !storeOrder.includes(k)),
+        ];
+        const maxStoreLen = Math.max(...orderedKeys.map((k) => byStore[k].length));
+
+        for (let i = 0; i < maxStoreLen; i++) {
+          for (const k of orderedKeys) {
+            if (byStore[k][i]) {
+              balanced.push(byStore[k][i]);
+            }
+          }
+        }
+        results = balanced;
       }
 
       // Compute Buyer Scores & Best Match
@@ -848,10 +1094,18 @@ bridgeRouter.get("/products", async (req: Request, res: Response) => {
       storeProducts = data.products || data || [];
     } catch {
       if (store.storeId === "nexusstore") storeProducts = SAMPLE_NEXUS_PRODUCTS;
+      if (store.storeId === "threadvault") storeProducts = SAMPLE_THREADVAULT_PRODUCTS;
+      if (store.storeId === "pixelmart") storeProducts = SAMPLE_PIXELMART_PRODUCTS;
     }
 
     if (store.storeId === "nexusstore" && (!Array.isArray(storeProducts) || storeProducts.length === 0)) {
       storeProducts = SAMPLE_NEXUS_PRODUCTS;
+    }
+    if (store.storeId === "threadvault" && (!Array.isArray(storeProducts) || storeProducts.length === 0)) {
+      storeProducts = SAMPLE_THREADVAULT_PRODUCTS;
+    }
+    if (store.storeId === "pixelmart" && (!Array.isArray(storeProducts) || storeProducts.length === 0)) {
+      storeProducts = SAMPLE_PIXELMART_PRODUCTS;
     }
 
     // Apply uniform category and maxPrice filters
